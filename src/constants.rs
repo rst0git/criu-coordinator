@@ -59,3 +59,8 @@ pub const MESSAGE_NOT_CONNECTED: &str = "not connected";
 pub const MESSAGE_CHECKPOINT_EXISTS: &str = "checkpoint is already created";
 /// Message indicating that a client is already connected.
 pub const MESSAGE_ALREADY_CONNECTED: &str = "client already connected";
+
+/// Opt-in group restore hook and its versioned inventory of expected members.
+pub const ENV_TCP_GROUP: &str = "CRIU_COORDINATOR_TCP_GROUP";
+pub const ACTION_SOCKETS_RESTORED: &str = "sockets-restored";
+pub const TCP_GROUP_PROTOCOL_VERSION: u32 = 2;

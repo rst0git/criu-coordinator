@@ -1,4 +1,4 @@
-_criu-coordinator() {
+_criu__coordinator() {
     local i cur prev opts cmd
     COMPREPLY=()
     if [[ "${BASH_VERSINFO[0]}" -ge 4 ]]; then
@@ -17,28 +17,34 @@ _criu-coordinator() {
                 cmd="criu__coordinator"
                 ;;
             criu__coordinator,client)
-                cmd="criu__coordinator__client"
+                cmd="criu__coordinator__subcmd__client"
                 ;;
             criu__coordinator,completions)
-                cmd="criu__coordinator__completions"
+                cmd="criu__coordinator__subcmd__completions"
                 ;;
             criu__coordinator,help)
-                cmd="criu__coordinator__help"
+                cmd="criu__coordinator__subcmd__help"
                 ;;
             criu__coordinator,server)
-                cmd="criu__coordinator__server"
+                cmd="criu__coordinator__subcmd__server"
                 ;;
-            criu__coordinator__help,client)
-                cmd="criu__coordinator__help__client"
+            criu__coordinator,tcp-config)
+                cmd="criu__coordinator__subcmd__tcp__subcmd__config"
                 ;;
-            criu__coordinator__help,completions)
-                cmd="criu__coordinator__help__completions"
+            criu__coordinator__subcmd__help,client)
+                cmd="criu__coordinator__subcmd__help__subcmd__client"
                 ;;
-            criu__coordinator__help,help)
-                cmd="criu__coordinator__help__help"
+            criu__coordinator__subcmd__help,completions)
+                cmd="criu__coordinator__subcmd__help__subcmd__completions"
                 ;;
-            criu__coordinator__help,server)
-                cmd="criu__coordinator__help__server"
+            criu__coordinator__subcmd__help,help)
+                cmd="criu__coordinator__subcmd__help__subcmd__help"
+                ;;
+            criu__coordinator__subcmd__help,server)
+                cmd="criu__coordinator__subcmd__help__subcmd__server"
+                ;;
+            criu__coordinator__subcmd__help,tcp-config)
+                cmd="criu__coordinator__subcmd__help__subcmd__tcp__subcmd__config"
                 ;;
             *)
                 ;;
@@ -47,7 +53,7 @@ _criu-coordinator() {
 
     case "${cmd}" in
         criu__coordinator)
-            opts="-h -V --help --version client server completions help"
+            opts="-h -V --help --version tcp-config client server completions help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 1 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -60,7 +66,7 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__client)
+        criu__subcmd__coordinator__subcmd__client)
             opts="-i -d -a -D -s -o -h --address --port --id --deps --action --images-dir --stream --log-file --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -122,8 +128,8 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__completions)
-            opts="-h --help <SHELL>"
+        criu__subcmd__coordinator__subcmd__completions)
+            opts="-h --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -136,8 +142,8 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__help)
-            opts="client server completions help"
+        criu__subcmd__coordinator__subcmd__help)
+            opts="tcp-config client server completions help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -150,7 +156,7 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__help__client)
+        criu__subcmd__coordinator__subcmd__help__subcmd__client)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -164,7 +170,7 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__help__completions)
+        criu__subcmd__coordinator__subcmd__help__subcmd__completions)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -178,7 +184,7 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__help__help)
+        criu__subcmd__coordinator__subcmd__help__subcmd__help)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -192,7 +198,7 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__help__server)
+        criu__subcmd__coordinator__subcmd__help__subcmd__server)
             opts=""
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
@@ -206,8 +212,22 @@ _criu-coordinator() {
             COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
             return 0
             ;;
-        criu__coordinator__server)
-            opts="-a -p -o -h --address --port --log-file --help"
+        criu__subcmd__coordinator__subcmd__help__subcmd__tcp__subcmd__config)
+            opts=""
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 3 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        criu__subcmd__coordinator__subcmd__server)
+            opts="-a -p -o -w -h --address --port --log-file --wait-timeout --help"
             if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
                 COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
                 return 0
@@ -237,6 +257,36 @@ _criu-coordinator() {
                     COMPREPLY=($(compgen -f "${cur}"))
                     return 0
                     ;;
+                --wait-timeout)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                -w)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                *)
+                    COMPREPLY=()
+                    ;;
+            esac
+            COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+            return 0
+            ;;
+        criu__subcmd__coordinator__subcmd__tcp__subcmd__config)
+            opts="-h --group --member --help"
+            if [[ ${cur} == -* || ${COMP_CWORD} -eq 2 ]] ; then
+                COMPREPLY=( $(compgen -W "${opts}" -- "${cur}") )
+                return 0
+            fi
+            case "${prev}" in
+                --group)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
+                --member)
+                    COMPREPLY=($(compgen -f "${cur}"))
+                    return 0
+                    ;;
                 *)
                     COMPREPLY=()
                     ;;
@@ -248,7 +298,7 @@ _criu-coordinator() {
 }
 
 if [[ "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 || "${BASH_VERSINFO[0]}" -gt 4 ]]; then
-    complete -F _criu-coordinator -o nosort -o bashdefault -o default criu-coordinator
+    complete -F _criu__coordinator -o nosort -o bashdefault -o default criu-coordinator
 else
-    complete -F _criu-coordinator -o bashdefault -o default criu-coordinator
+    complete -F _criu__coordinator -o bashdefault -o default criu-coordinator
 fi

@@ -18,7 +18,7 @@
  */
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     fs::create_dir_all,
     io::{self, BufRead, BufReader, Read, Write},
     net::{SocketAddr, TcpListener, TcpStream},
@@ -33,6 +33,8 @@ use crate::pipeline::read_token;
 use log::*;
 
 mod client_status;
+mod restore_barrier;
+use restore_barrier::RestoreBarrier;
 use client_status::ClientStatus;
 
 use crate::{constants::*, server::client_status::Operation};
@@ -49,6 +51,7 @@ pub struct Server {
     pub images_directory: String,
     clients: Arc<Mutex<HashMap<MemberId, ClientStatus>>>,
     container_dependencies: Arc<Mutex<HashMap<MemberId, Vec<String>>>>,
+    restore_barriers: Arc<Mutex<HashMap<String, Arc<RestoreBarrier>>>>,
     pub notifier: Arc<Condvar>,
 }
 
@@ -97,6 +100,7 @@ impl Server {
             images_directory: DEFAULT_IMAGES_DIR.to_string(),
             clients: Arc::new(Mutex::new(HashMap::new())),
             container_dependencies: Arc::new(Mutex::new(HashMap::new())),
+            restore_barriers: Arc::default(),
             notifier: Arc::new(Condvar::new()),
         }
     }
@@ -166,6 +170,10 @@ impl Server {
             ACTION_NETWORK_UNLOCK => {
                 self.handle_network_unlock(&client_msg, &tcp_stream);
             }
+            ACTION_SOCKETS_RESTORED => {
+                let ready = self.wait_for_restored_sockets(&client_msg);
+                self.send_response(&client_msg.id, if ready { MESSAGE_ACK } else { MESSAGE_TIMEOUT }, &tcp_stream);
+            }
             ACTION_POST_RESTORE | ACTION_POST_RESUME => {
                 info!("[{}] [==] {} action received", client_msg.id, client_msg.action);
                 // For these actions, we just acknowledge.
@@ -207,6 +215,26 @@ impl Server {
         self.close_client_connection(&client_msg, tcp_stream);
     }
 
+    fn wait_for_restored_sockets(&self, msg: &ClientMessage) -> bool {
+        let Some(attempt) = &msg.id.attempt else { return false };
+        let members: BTreeSet<_> = msg.dependencies.iter().cloned().collect();
+        if members.len() != msg.dependencies.len() || !members.contains(&msg.id.name) {
+            return false;
+        }
+        if !self.clients.lock().unwrap().get(&msg.id)
+            .is_some_and(|s| matches!(s.get_operation(), Operation::Restore)) {
+            return false;
+        }
+        let timeout = Duration::from_secs(self.wait_timeout.into());
+        let barrier = {
+            let mut barriers = self.restore_barriers.lock().unwrap();
+            barriers.retain(|_, b| !b.expired(timeout));
+            barriers.entry(attempt.clone())
+                .or_insert_with(|| Arc::new(RestoreBarrier::new(members.clone(), timeout))).clone()
+        };
+        barrier.wait(&msg.id.name, &members)
+    }
+
     fn read_message(&self, stream: impl Read) -> Option<ClientMessage> {
         #[derive(Deserialize)]
         #[serde(untagged)]
@@ -235,7 +263,8 @@ impl Server {
         let (attempt, request) = match Incoming::deserialize(&mut serde_json::Deserializer::from_reader(reader)) {
             Ok(Incoming::Legacy(request)) => (None, request),
             Ok(Incoming::Attempt { version, attempt_id, request }) => {
-                if version != ATTEMPT_PROTOCOL_VERSION {
+                let expected = if request.action == ACTION_SOCKETS_RESTORED { TCP_GROUP_PROTOCOL_VERSION } else { ATTEMPT_PROTOCOL_VERSION };
+                if version != expected {
                     error!("Unsupported coordinator protocol version {version}");
                     return None;
                 }

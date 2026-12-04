@@ -73,6 +73,12 @@ test:  ## Run tests sequentially to avoid mixing the outputs of the tests
 test-e2e: ## Run the end-to-end test binaries with sudo.
 	$(CARGO) test --locked --config 'target."cfg(unix)".runner = "sudo"' --test 'e2e_*' -- --test-threads=1 --ignored
 
+CRIU ?= criu
+.PHONY: test-tcp-group
+test-tcp-group: target/$(BUILD)/$(NAME)
+	sudo unshare --pid --fork --mount-proc --net sh -ec 'ip link set lo up; exec python3 tests/tcp_group.py "$$1" "$$2"' \
+		sh "$(CRIU)" "$(abspath target/$(BUILD)/$(NAME))"
+
 .PHONY: completions
 completions: $(NAME)  ## Generate shell completions
 	declare -A outfiles=([bash]=%s [zsh]=_%s [fish]=%s.fish);\

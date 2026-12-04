@@ -35,6 +35,16 @@ pub struct Opts {
 
 #[derive(Parser)]
 pub enum Mode {
+    /// Print a CRIU restore configuration preserving TCP peers in a checkpoint group.
+    TcpConfig {
+        /// JSON group manifest with the image directory of each member.
+        #[clap(long)]
+        group: std::path::PathBuf,
+        /// Member for which to produce the restore configuration.
+        #[clap(long)]
+        member: String,
+    },
+
     #[clap(about = "Run as client", aliases = ["c"])]
     Client {
         #[clap(long, default_value = DEFAULT_ADDRESS, help = "Address to connect the client to")]

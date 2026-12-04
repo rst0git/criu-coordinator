@@ -59,3 +59,61 @@ License
 
 criu-coordinator is licensed under the
 [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
+
+Preserving TCP connections within a group
+----------------------------------------
+
+Capture each member with CRIU's `--tcp-established`. Isolate all communicating
+members before any source socket disappears. Keep traffic isolated through
+restore until every member has recreated its sockets. The coordinator barrier
+orders participants. The caller supplies the network isolation, including
+during retries.
+
+Create one manifest for the complete group. Each path is relative to the
+manifest and points to the member's completed CRIU image directory.
+
+```json
+{"members":[{"id":"A","images":"a"},{"id":"B","images":"b"}]}
+```
+
+On a machine with access to the images and CRIT installed, generate a restore
+configuration for each member. For example:
+
+```sh
+criu-coordinator tcp-config --group group.json --member A > a.restore.conf
+```
+
+The command indexes established TCP sockets using their original addresses
+and ports. It preserves a socket only when it finds a unique reverse endpoint
+in the group. Other sockets are restored disconnected. Missing images,
+ambiguous pairs and partially closed connections cause planning to fail.
+Use the generated file only with its corresponding immutable checkpoint.
+Regenerate it when membership or images change.
+
+Members share one directly routed address space by default. For overlapping
+networks, set a distinct `network` string per routing domain. Loopback is
+local to each imaged namespace unless members explicitly name the same
+capture namespace with `shared_netns`. Link-local connections require
+interface identity and are currently rejected. NAT and proxies can hide
+the reverse tuple, in which case the socket is disconnected.
+
+Restore every member with the same absolute `CRIU_COORDINATOR_TCP_GROUP`
+manifest path (or a local copy) and the same **fresh** restore attempt ID.
+Configure the coordinator client/server as above. Each client ID must match
+its entry in the manifest. For member A, run:
+
+```sh
+criu restore -D a --config a.restore.conf --action-script "$(command -v criu-coordinator)"
+```
+
+The group hook waits in CRIU's post-restore stage before traffic is unlocked
+or tasks resume. A missing member or a failed acknowledgement aborts the
+waiting restore. Use a new attempt ID for a retry. If the group relocates,
+pass each member the same old-to-new address mappings with CRIU's
+`--plugin-option=inet-remap.map=OLD,NEW`. The target namespaces must
+already have the new addresses. This requires CRIU with selective TCP
+restore and, for address translation, the inet-remap plugin.
+
+Run the mixed internal/external TCP regression with `make test-tcp-group`.
+Set the Make variable `CRIU` to the CRIU binary to test. The target runs
+in private PID and network namespaces and requires CRIT and iptables.

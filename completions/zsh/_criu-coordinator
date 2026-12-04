@@ -28,7 +28,15 @@ _criu-coordinator() {
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:criu-coordinator-command-$line[1]:"
         case $line[1] in
-            (client)
+            (tcp-config)
+_arguments "${_arguments_options[@]}" : \
+'--group=[JSON group manifest with the image directory of each member]:GROUP:_files' \
+'--member=[Member for which to produce the restore configuration]:MEMBER:_default' \
+'-h[Print help]' \
+'--help[Print help]' \
+&& ret=0
+;;
+(client)
 _arguments "${_arguments_options[@]}" : \
 '--address=[Address to connect the client to]:ADDRESS:_default' \
 '--port=[Port to connect the client to]:PORT:_default' \
@@ -56,6 +64,8 @@ _arguments "${_arguments_options[@]}" : \
 '--port=[Port to bind the server to]:PORT:_default' \
 '-o+[Log file name]:LOG_FILE:_default' \
 '--log-file=[Log file name]:LOG_FILE:_default' \
+'-w+[Number of seconds to wait for peer clients to connect]:WAIT_TIMEOUT:_default' \
+'--wait-timeout=[Number of seconds to wait for peer clients to connect]:WAIT_TIMEOUT:_default' \
 '-h[Print help]' \
 '--help[Print help]' \
 && ret=0
@@ -69,7 +79,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (help)
 _arguments "${_arguments_options[@]}" : \
-":: :_criu-coordinator__help_commands" \
+":: :_criu-coordinator__subcmd__help_commands" \
 "*::: :->help" \
 && ret=0
 
@@ -79,7 +89,11 @@ _arguments "${_arguments_options[@]}" : \
         (( CURRENT += 1 ))
         curcontext="${curcontext%:*:*}:criu-coordinator-help-command-$line[1]:"
         case $line[1] in
-            (client)
+            (tcp-config)
+_arguments "${_arguments_options[@]}" : \
+&& ret=0
+;;
+(client)
 _arguments "${_arguments_options[@]}" : \
 && ret=0
 ;;
@@ -107,6 +121,7 @@ esac
 (( $+functions[_criu-coordinator_commands] )) ||
 _criu-coordinator_commands() {
     local commands; commands=(
+'tcp-config:Print a CRIU restore configuration preserving TCP peers in a checkpoint group' \
 'client:Run as client' \
 'server:Run as server' \
 'completions:Generate shell completions' \
@@ -114,19 +129,20 @@ _criu-coordinator_commands() {
     )
     _describe -t commands 'criu-coordinator commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__client_commands] )) ||
-_criu-coordinator__client_commands() {
+(( $+functions[_criu-coordinator__subcmd__client_commands] )) ||
+_criu-coordinator__subcmd__client_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator client commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__completions_commands] )) ||
-_criu-coordinator__completions_commands() {
+(( $+functions[_criu-coordinator__subcmd__completions_commands] )) ||
+_criu-coordinator__subcmd__completions_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator completions commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__help_commands] )) ||
-_criu-coordinator__help_commands() {
+(( $+functions[_criu-coordinator__subcmd__help_commands] )) ||
+_criu-coordinator__subcmd__help_commands() {
     local commands; commands=(
+'tcp-config:Print a CRIU restore configuration preserving TCP peers in a checkpoint group' \
 'client:Run as client' \
 'server:Run as server' \
 'completions:Generate shell completions' \
@@ -134,30 +150,40 @@ _criu-coordinator__help_commands() {
     )
     _describe -t commands 'criu-coordinator help commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__help__client_commands] )) ||
-_criu-coordinator__help__client_commands() {
+(( $+functions[_criu-coordinator__subcmd__help__subcmd__client_commands] )) ||
+_criu-coordinator__subcmd__help__subcmd__client_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator help client commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__help__completions_commands] )) ||
-_criu-coordinator__help__completions_commands() {
+(( $+functions[_criu-coordinator__subcmd__help__subcmd__completions_commands] )) ||
+_criu-coordinator__subcmd__help__subcmd__completions_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator help completions commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__help__help_commands] )) ||
-_criu-coordinator__help__help_commands() {
+(( $+functions[_criu-coordinator__subcmd__help__subcmd__help_commands] )) ||
+_criu-coordinator__subcmd__help__subcmd__help_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator help help commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__help__server_commands] )) ||
-_criu-coordinator__help__server_commands() {
+(( $+functions[_criu-coordinator__subcmd__help__subcmd__server_commands] )) ||
+_criu-coordinator__subcmd__help__subcmd__server_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator help server commands' commands "$@"
 }
-(( $+functions[_criu-coordinator__server_commands] )) ||
-_criu-coordinator__server_commands() {
+(( $+functions[_criu-coordinator__subcmd__help__subcmd__tcp-config_commands] )) ||
+_criu-coordinator__subcmd__help__subcmd__tcp-config_commands() {
+    local commands; commands=()
+    _describe -t commands 'criu-coordinator help tcp-config commands' commands "$@"
+}
+(( $+functions[_criu-coordinator__subcmd__server_commands] )) ||
+_criu-coordinator__subcmd__server_commands() {
     local commands; commands=()
     _describe -t commands 'criu-coordinator server commands' commands "$@"
+}
+(( $+functions[_criu-coordinator__subcmd__tcp-config_commands] )) ||
+_criu-coordinator__subcmd__tcp-config_commands() {
+    local commands; commands=()
+    _describe -t commands 'criu-coordinator tcp-config commands' commands "$@"
 }
 
 if [ "$funcstack[1]" = "_criu-coordinator" ]; then

@@ -18,6 +18,7 @@
  */
 
 mod cli;
+mod tcp_policy;
 mod client;
 mod server;
 mod constants;
@@ -42,7 +43,11 @@ use crate::client::{load_config_file, is_dump_action, is_restore_action};
 
 fn main() {
     if let Err(err) = run() {
-        log::error!("Coordination failed: {err}");
+        if log::log_enabled!(log::Level::Error) {
+            log::error!("Coordination failed: {err}");
+        } else {
+            eprintln!("Coordination failed: {err}");
+        }
         exit(1);
     }
 }
@@ -58,6 +63,8 @@ fn run() -> io::Result<()> {
 
         let client_config = match load_config_file(&images_dir, &action) {
             Some(config) => config,
+            None if is_restore_action(&action) && env::var_os(ENV_TCP_GROUP).is_some() =>
+                return Err(io::Error::other("missing coordinator configuration for TCP group member")),
             None => exit(0),
         };
 
@@ -81,12 +88,21 @@ fn run() -> io::Result<()> {
 
         init_logger(Some(&images_dir), client_config.get_log_file().to_string());
 
+        let group_members;
+        let manifest = env::var_os(ENV_TCP_GROUP).filter(|_| action == ACTION_POST_RESTORE);
+        let (action, deps) = if let Some(path) = manifest {
+            let group = tcp_policy::read_group(&PathBuf::from(path), client_config.get_id())?;
+            group_members = group.members.into_keys().collect::<Vec<_>>().join(":");
+            (ACTION_SOCKETS_RESTORED, group_members.as_str())
+        } else {
+            (action.as_str(), client_config.get_dependencies())
+        };
         return run_client(
             client_config.get_address(),
             client_config.get_port().parse().unwrap(),
             client_config.get_id(),
-            client_config.get_dependencies(),
-            &action,
+            deps,
+            action,
             &images_dir,
             enable_streaming
         );
@@ -95,6 +111,7 @@ fn run() -> io::Result<()> {
     let opts = Opts::parse();
 
     match opts.mode {
+        Mode::TcpConfig { group, member } => tcp_policy::write_config(&group, &member, io::stdout().lock())?,
         Mode::Completions { shell } => {
             let shell: Shell = shell.parse().expect("Invalid shell type");
             let mut cmd = Opts::command();

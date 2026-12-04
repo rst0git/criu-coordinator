@@ -324,7 +324,12 @@ pub fn run_client(address: &str, port: u16, id: &str, deps: &str, action: &str, 
         Ok(attempt) if attempt.is_empty() => {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty coordinator attempt ID"));
         }
-        Ok(attempt) => object!{ version: ATTEMPT_PROTOCOL_VERSION, attempt_id: attempt, request: request },
+        Ok(attempt) => {
+            let version = if action == ACTION_SOCKETS_RESTORED { TCP_GROUP_PROTOCOL_VERSION } else { ATTEMPT_PROTOCOL_VERSION };
+            object!{ version: version, attempt_id: attempt, request: request }
+        }
+        Err(env::VarError::NotPresent) if action == ACTION_SOCKETS_RESTORED =>
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "TCP group restore requires a unique coordinator attempt ID")),
         Err(env::VarError::NotPresent) => request,
         Err(err) => return Err(io::Error::new(io::ErrorKind::InvalidInput, err)),
     }.dump();
